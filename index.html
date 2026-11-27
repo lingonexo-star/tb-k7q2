@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Tableau</title>
+<style>
+:root { color-scheme: dark; }
+body { font: 18px system-ui, -apple-system, sans-serif; background: #111; color: #eee; max-width: 760px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 22px; margin: 8px 0 16px; }
+.g { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.c { background: #1c1c24; border: 1px solid #333; border-radius: 16px; padding: 16px; min-width: 0; }
+.n { font-size: 32px; font-weight: 800; }
+.l { color: #aaa; font-size: 14px; }
+.bar { height: 16px; background: #333; border-radius: 8px; overflow: hidden; margin: 8px 0; }
+.bar div { height: 100%; background: #8b3dff; }
+i { display: inline-block; width: 16px; height: 16px; border-radius: 50%; margin: 3px; }
+i.ok { background: #2fbf71; } i.ko { background: #e5484d; }
+.vert { color: #2fbf71; } .rouge { color: #e5484d; }
+button { font: 700 18px system-ui, sans-serif; background: #8b3dff; color: #fff; border: 0; border-radius: 14px; min-height: 48px; padding: 0 24px; margin: 0 0 16px; width: 100%; }
+table { width: 100%; margin-top: 8px; font-size: 14px; color: #bbb; border-collapse: collapse; }
+td { padding: 4px 0; }
+#cmp { margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<h1 id="titre">Chargement…</h1>
+<button id="act">Actualiser</button>
+<div class="c" id="cmp" hidden></div>
+<div id="vue"></div>
+<script>
+(function () {
+  var K = null;
+  try {
+    if (location.hash.length > 20) { localStorage.setItem('tb-k', location.hash.slice(1)); }
+    K = localStorage.getItem('tb-k');
+  } catch (e) { K = location.hash.slice(1) || null; }
+  var vue = document.getElementById('vue'), titre = document.getElementById('titre'), cmp = document.getElementById('cmp');
+  function b64(s) { var b = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)); var u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function n(x) { return Number(x).toLocaleString('fr-FR'); }
+  function duree(m) { return m < 1 ? 'moins d’une minute' : m < 90 ? Math.round(m) + ' min' : (m / 60).toFixed(1) + ' h'; }
+  function lire() { try { return JSON.parse(localStorage.getItem('tb-releves') || '[]'); } catch (e) { return []; } }
+  function garder(S) { try { localStorage.setItem('tb-releves', JSON.stringify(S.slice(-30))); } catch (e) {} }
+
+  async function charger(clic) {
+    if (!K) { titre.textContent = 'Lien incomplet'; vue.innerHTML = '<p class="l">Ouvre le lien complet que Claude t’a donné.</p>'; return; }
+    titre.textContent = 'Chargement…';
+    try {
+      var r = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
+      var j = await r.json();
+      var cle = await crypto.subtle.importKey('raw', b64(K), 'AES-GCM', false, ['decrypt']);
+      var clair = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(j.iv) }, cle, b64(j.ct));
+      var D = JSON.parse(new TextDecoder().decode(clair));
+      afficher(D, clic);
+    } catch (e) {
+      titre.textContent = 'Lecture impossible';
+      vue.innerHTML = '<p class="l">Le lien ne correspond pas, ou la connexion a échoué. Réessaie.</p>';
+    }
+  }
+
+  function afficher(D, clic) {
+    var d = new Date(D.t * 1000);
+    titre.textContent = 'Sons Charon · ' + d.toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    var pastilles = '';
+    for (var i = 0; i < D.total; i++) pastilles += '<i class="' + (D.etats[i] === 'ok' ? 'ok' : 'ko') + '"></i>';
+    vue.innerHTML =
+      '<div class="c"><div class="l">Avancement (bonne qualité)</div><div class="n">' + D.pc + ' %</div><div class="bar"><div style="width:' + D.pc + '%"></div></div>' +
+      '<div class="l">' + n(D.bons) + ' faits · ' + n(D.reste) + ' restent (dont ' + n(D.leger) + ' à refaire)</div></div>' +
+      '<div class="g" style="margin-top:12px">' +
+      '<div class="c"><div class="l">Clés opérationnelles</div><div class="n">' + D.cles + ' / ' + D.total + '</div><div>' + pastilles + '</div></div>' +
+      '<div class="c"><div class="l">Faits aujourd’hui</div><div class="n">' + n(D.auj) + '</div><div class="l">script : <b class="' + (D.marche ? 'vert">en marche' : 'rouge">arrêté') + '</b></div></div>' +
+      '<div class="c"><div class="l">Temps restant (quota)</div><div class="n">' + D.jours + ' j</div><div class="l">fin estimée : ' + D.fin + '</div></div>' +
+      '<div class="c"><div class="l">Temps de PC restant</div><div class="n">' + D.heures + ' h</div><div class="l">≈ ' + n(D.capa) + ' sons/jour</div></div></div>';
+
+    var S = lire(), ref = S.length ? S[S.length - 1] : null;
+    if (clic) {
+      if (ref && ref.t === D.t) ref = S.length > 1 ? S[S.length - 2] : null;
+      else { S.push({ t: D.t, bons: D.bons, reste: D.reste, cles: D.cles, total: D.total }); garder(S); }
+    }
+    var h = '';
+    if (ref && ref.t !== D.t) {
+      var m = (D.t - ref.t) / 60, dif = D.bons - ref.bons, rr = ref.reste - D.reste, v = m > 0 ? dif / (m / 60) : 0;
+      h = '<div class="l">Depuis le relevé précédent (il y a ' + duree(m) + ')</div><div class="n ' + (dif > 0 ? 'vert' : 'rouge') + '">' + (dif >= 0 ? '+' : '') + n(dif) + ' sons</div>' +
+          '<div class="l">reste −' + n(Math.max(0, rr)) + ' · ' + n(Math.round(v)) + ' sons/h · clés ' + ref.cles + ' → ' + D.cles + '</div>';
+    } else if (S.length) {
+      h = '<div class="l">Relevé enregistré. Touche Actualiser plus tard : la différence s’affiche ici.</div>';
+    } else {
+      h = '<div class="l">Touche Actualiser : chaque appui enregistre un relevé, le suivant affiche la différence.</div>';
+    }
+    if (S.length) {
+      h += '<table><tr style="color:#888"><td>Heure</td><td>Faits</td><td>Reste</td><td>Clés</td></tr>' + S.slice().reverse().slice(0, 8).map(function (s) {
+        var x = new Date(s.t * 1000);
+        return '<tr><td>' + x.toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + '</td><td>' + n(s.bons) + '</td><td>' + n(s.reste) + '</td><td>' + s.cles + '/' + s.total + '</td></tr>';
+      }).join('') + '</table>';
+    }
+    cmp.innerHTML = h; cmp.hidden = false;
+  }
+
+  document.getElementById('act').onclick = function () { charger(true); };
+  charger(false);
+})();
+</script>
+</body>
+</html>
