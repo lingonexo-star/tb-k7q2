@@ -73,6 +73,22 @@ td { padding: 4px 0; }
       '<div class="c"><div class="l">Temps restant (quota)</div><div class="n">' + D.jours + ' j</div><div class="l">fin estimée : ' + D.fin + '</div></div>' +
       '<div class="c"><div class="l">Temps de PC restant</div><div class="n">' + D.heures + ' h</div><div class="l">≈ ' + n(D.capa) + ' sons/jour</div></div></div>';
 
+    if (D.pause && D.reprise) {
+      var hm = function (t) { return new Date(t * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); };
+      vue.insertAdjacentHTML('afterbegin',
+        '<div class="c" style="margin-bottom:12px;border-color:#f5a524"><div class="l">Arrêté à ' + hm(D.arret) + ' (limite du jour) · reprise possible à ' + hm(D.reprise) + '</div>' +
+        '<div class="n" id="rebours" style="font-variant-numeric:tabular-nums">…</div><div class="l" id="consigne">Tu peux éteindre le PC. Rallume-le quand le compte arrive à zéro : la relance se fait seule.</div></div>');
+      clearInterval(window.__rb);
+      var tic = function () {
+        var r = Math.round(D.reprise - Date.now() / 1000), el = document.getElementById('rebours');
+        if (!el) return;
+        if (r <= 0) { el.textContent = 'C’est l’heure !'; el.style.color = '#2fbf71'; document.getElementById('consigne').textContent = 'Allume le PC : la création des sons repart seule (ou à 9 h 10 s’il est déjà allumé).'; return; }
+        var h = Math.floor(r / 3600), m = Math.floor(r % 3600 / 60), sec = r % 60;
+        el.textContent = h + ' h ' + String(m).padStart(2, '0') + ' min ' + String(sec).padStart(2, '0') + ' s';
+      };
+      tic(); window.__rb = setInterval(tic, 1000);
+    }
+
     var S = lire(), ref = S.length ? S[S.length - 1] : null;
     if (clic) {
       if (ref && ref.t === D.t) ref = S.length > 1 ? S[S.length - 2] : null;
