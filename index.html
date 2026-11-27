@@ -69,7 +69,7 @@ td { padding: 4px 0; }
       '<div class="l">' + n(D.bons) + ' faits · ' + n(D.reste) + ' restent (dont ' + n(D.leger) + ' à refaire)</div></div>' +
       '<div class="g" style="margin-top:12px">' +
       '<div class="c"><div class="l">Clés opérationnelles</div><div class="n">' + D.cles + ' / ' + D.total + '</div><div>' + pastilles + '</div></div>' +
-      '<div class="c"><div class="l">Faits aujourd’hui</div><div class="n">' + n(D.auj) + '</div><div class="l">script : <b class="' + (D.marche ? 'vert">en marche' : 'rouge">arrêté') + '</b></div></div>' +
+      '<div class="c"><div class="l">Faits aujourd’hui</div><div class="n">' + n(D.auj) + '</div><div class="l">' + (D.marche ? '<b class="vert">en marche</b>' : D.pause ? '<b style="color:#f5a524">en pause : limite du jour atteinte</b><br>reprend seul demain à 9 h 10' : '<b class="rouge">arrêté sans raison connue</b>') + '</div></div>' +
       '<div class="c"><div class="l">Temps restant (quota)</div><div class="n">' + D.jours + ' j</div><div class="l">fin estimée : ' + D.fin + '</div></div>' +
       '<div class="c"><div class="l">Temps de PC restant</div><div class="n">' + D.heures + ' h</div><div class="l">≈ ' + n(D.capa) + ' sons/jour</div></div></div>';
 
