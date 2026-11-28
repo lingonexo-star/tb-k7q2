@@ -22,7 +22,7 @@ button { font: 700 18px system-ui, sans-serif; background: #8b3dff; color: #fff;
 table { width: 100%; margin-top: 8px; font-size: 14px; color: #bbb; border-collapse: collapse; }
 td { padding: 4px 0; }
 #cmp { margin-bottom: 12px; }
-</style>
+i.demi{background:#f5a524}</style>
 </head>
 <body>
 <h1 id="titre">Chargement…</h1>
@@ -63,13 +63,13 @@ td { padding: 4px 0; }
     var d = new Date(D.t * 1000);
     titre.textContent = 'Sons Charon · ' + d.toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
     var pastilles = '';
-    for (var i = 0; i < D.total; i++) pastilles += '<i class="' + (D.etats[i] === 'ok' ? 'ok' : 'ko') + '"></i>';
+    for (var i = 0; i < D.total; i++) pastilles += '<i class="' + (D.etats[i] === 'ok' ? 'ok' : D.etats[i] === 'demi' ? 'demi' : 'ko') + '"></i>';
     vue.innerHTML =
       '<div class="c"><div class="l">Avancement (bonne qualité)</div><div class="n">' + D.pc + ' %</div><div class="bar"><div style="width:' + D.pc + '%"></div></div>' +
       '<div class="l">' + n(D.bons) + ' faits · ' + n(D.reste) + ' restent (dont ' + n(D.leger) + ' à refaire)</div></div>' +
       '<div class="g" style="margin-top:12px">' +
-      '<div class="c"><div class="l">Clés opérationnelles</div><div class="n">' + D.cles + ' / ' + D.total + '</div><div>' + pastilles + '</div></div>' +
-      '<div class="c"><div class="l">Faits aujourd’hui</div><div class="n">' + n(D.auj) + '</div><div class="l">' + (D.marche ? '<b class="vert">en marche</b>' : D.pause ? '<b style="color:#f5a524">en pause : limite du jour atteinte</b><br>reprend seul demain à 9 h 10' : '<b class="rouge">arrêté sans raison connue</b>') + '</div></div>' +
+      '<div class="c"><div class="l">Clés opérationnelles</div><div class="n">' + D.cles + ' / ' + D.total + '</div><div>' + pastilles + '</div><div class="l">' + (D.ep || 0) + ' épuisées aujourd’hui · ' + (D.ko || 0) + ' hors service</div></div>' +
+      '<div class="c"><div class="l">Faits aujourd’hui</div><div class="n">' + n(D.auj) + '</div><div class="l">' + (D.marche ? '<b class="vert">en marche</b>' : D.pause ? '<b style="color:#f5a524">en pause : limite du jour atteinte</b><br>reprend seul demain à 9 h 10' : '<b class="rouge">arrêté : à relancer (pas de limite atteinte)</b>') + '</div></div>' +
       '<div class="c"><div class="l">Temps restant (quota)</div><div class="n">' + D.jours + ' j</div><div class="l">fin estimée : ' + D.fin + '</div></div>' +
       '<div class="c"><div class="l">Temps de PC restant</div><div class="n">' + D.heures + ' h</div><div class="l">≈ ' + n(D.capa) + ' sons/jour</div></div></div>';
 
